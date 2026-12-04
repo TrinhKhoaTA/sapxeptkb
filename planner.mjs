@@ -12,6 +12,8 @@ let scenarioIndex = 0;
 let worker;
 let edited;
 let draft;
+let view = 'classes';
+let renderedTeacher;
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -121,18 +123,10 @@ function currentScenario() {
   return scenarios[scenarioIndex];
 }
 
-function renderGrid() {
-  const classroom = classes.get($('class').value);
-  const scenario = currentScenario();
-  const preview = scenario ?? draft;
-  const lessons = new Map(preview?.entries.filter((entry) => entry.class === classroom.name)
-    .map((entry) => [entry.key, entry]));
-  const fixed = new Map(locks.filter((lock) => lock.class === classroom.name)
-    .map((lock) => [lock.key, lock]));
-  const slots = new Map(classroom.slots.map((slot) => [slot.key, slot]));
-  const activeDays = [...new Set(classroom.slots.map(({ day }) => day))];
+function calendar(name, slots, fillCell) {
+  const activeDays = [...new Set(slots.map(({ day }) => day))].sort((a, b) => a - b);
   const table = element('table');
-  table.setAttribute('aria-label', `Weekly timetable for ${classroom.name}`);
+  table.setAttribute('aria-label', `Weekly timetable for ${name}`);
   const headings = table.createTHead().insertRow();
   for (const text of ['Period', ...activeDays.map((day) => dayNames[day])]) {
     const header = element('th', text);
@@ -141,7 +135,7 @@ function renderGrid() {
   }
   const body = table.createTBody();
   for (const session of [0, 1]) {
-    const periods = Math.max(0, ...classroom.slots.filter((slot) => slot.session === session).map((slot) => slot.period));
+    const periods = Math.max(0, ...slots.filter((slot) => slot.session === session).map((slot) => slot.period));
     for (let period = 1; period <= periods; period++) {
       const row = body.insertRow();
       if (session === 1 && period === 1) row.className = 'afternoon-start';
@@ -149,30 +143,119 @@ function renderGrid() {
       label.scope = 'row';
       row.append(label);
       for (const day of activeDays) {
-        const cell = row.insertCell();
-        const key = `${day * 2 + session}/${period}`;
-        const slot = slots.get(key);
-        if (!slot) {
-          cell.className = 'closed';
-          cell.textContent = 'Closed';
-          continue;
-        }
-        const lock = fixed.get(key);
-        const lesson = lock ?? lessons.get(key);
-        const button = element('button');
-        button.type = 'button';
-        button.className = `slot${lock ? ' locked' : lesson ? '' : ' empty'}`;
-        button.textContent = lesson?.subject ?? (preview ? 'Free' : 'Set lesson');
-        if (lesson) button.append(element('span', `${lesson.teacher}${lock ? ' · Locked' : ''}`));
-        button.onclick = () => editLesson(classroom, slot, lesson, lock);
-        cell.append(button);
+        fillCell(row.insertCell(), `${day * 2 + session}/${period}`);
       }
     }
   }
-  $('grid').replaceChildren(table);
+  return table;
+}
+
+function renderClassGrid(scenario) {
+  const classroom = classes.get($('class').value);
+  const preview = scenario ?? draft;
+  const lessons = new Map(preview?.entries.filter((entry) => entry.class === classroom.name)
+    .map((entry) => [entry.key, entry]));
+  const fixed = new Map(locks.filter((lock) => lock.class === classroom.name)
+    .map((lock) => [lock.key, lock]));
+  const slots = new Map(classroom.slots.map((slot) => [slot.key, slot]));
+  $('grid').replaceChildren(calendar(classroom.name, classroom.slots, (cell, key) => {
+    const slot = slots.get(key);
+    if (!slot) {
+      cell.className = 'closed';
+      cell.textContent = 'Closed';
+      return;
+    }
+    const lock = fixed.get(key);
+    const lesson = lock ?? lessons.get(key);
+    const button = element('button');
+    button.type = 'button';
+    button.className = `slot${lock ? ' locked' : lesson ? '' : ' empty'}`;
+    button.textContent = lesson?.subject ?? (preview ? 'Free' : 'Set lesson');
+    if (lesson) button.append(element('span', `${lesson.teacher}${lock ? ' · Locked' : ''}`));
+    button.onclick = () => editLesson(classroom, slot, lesson, lock);
+    cell.append(button);
+  }));
+}
+
+function renderTeacherGrid(scenario) {
+  const select = $('teacher');
+  const selected = select.value;
+  const names = [...new Set([...(workloads ?? []), ...locks].map(({ teacher }) => teacher))]
+    .sort((a, b) => a.localeCompare(b));
+  select.replaceChildren(new Option('Choose a teacher', ''),
+    ...names.map((name) => new Option(name, name)));
+  if (names.includes(selected)) select.value = selected;
+  select.disabled = !names.length;
+  $('render-teacher').disabled = !select.value;
+  if (!names.includes(renderedTeacher)) {
+    renderedTeacher = undefined;
+    $('teacher-grid').replaceChildren();
+    $('teacher-status').textContent = names.length
+      ? 'Choose a teacher and select Render.'
+      : 'Load teacher workloads or lock a lesson to add a teacher.';
+    return;
+  }
+  const source = scenario?.entries ?? locks.map((lock) => ({ ...lock, locked: true }));
+  const lessons = new Map(source.filter(({ teacher }) => teacher === renderedTeacher)
+    .map((entry) => [entry.key, entry]));
+  const slots = new Map();
+  for (const classroom of classes.values()) {
+    for (const slot of classroom.slots) slots.set(slot.key, slot);
+  }
+  $('teacher-status').textContent = scenario
+    ? `${renderedTeacher} · ${lessons.size} ${lessons.size === 1 ? 'lesson' : 'lessons'} · Scenario ${scenarioIndex + 1}`
+    : `${renderedTeacher} · ${lessons.size} locked ${lessons.size === 1 ? 'lesson' : 'lessons'}. Generate schedules to see all assignments.`;
+  $('teacher-grid').replaceChildren(calendar(renderedTeacher, [...slots.values()], (cell, key) => {
+    const lesson = lessons.get(key);
+    if (!lesson) {
+      if (!slots.has(key)) cell.className = 'closed';
+      return;
+    }
+    cell.className = lesson.locked ? 'teacher-lesson teacher-lock' : 'teacher-lesson';
+    cell.append(element('strong', `Class ${lesson.class}`), element('span', lesson.subject));
+    if (lesson.locked) cell.append(element('span', 'Locked'));
+  }));
+}
+
+function renderGrid() {
+  const scenario = currentScenario();
+  if (view === 'teachers') renderTeacherGrid(scenario);
+  else renderClassGrid(scenario);
   $('lock-count').textContent = `${locks.length} locked ${locks.length === 1 ? 'lesson' : 'lessons'}`;
   if (scenario) $('rating').textContent = `GVBM gaps: ${scenario.rating[0]} · Same-day repeats: ${scenario.rating[1]}`;
 }
+
+function selectView(nextView) {
+  view = nextView;
+  $('class-picker').hidden = view === 'teachers';
+  for (const name of ['classes', 'teachers']) {
+    const active = name === view;
+    $(`${name}-tab`).setAttribute('aria-selected', String(active));
+    $(`${name}-tab`).tabIndex = active ? 0 : -1;
+    $(`${name}-panel`).hidden = !active;
+  }
+  renderGrid();
+}
+
+for (const name of ['classes', 'teachers']) {
+  $(`${name}-tab`).onclick = () => selectView(name);
+  $(`${name}-tab`).onkeydown = (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const nextView = event.key === 'Home' ? 'classes'
+      : event.key === 'End' ? 'teachers' : name === 'classes' ? 'teachers' : 'classes';
+    selectView(nextView);
+    $(`${nextView}-tab`).focus();
+  };
+}
+
+$('teacher').onchange = () => { $('render-teacher').disabled = !$('teacher').value; };
+$('teacher-form').onsubmit = (event) => {
+  event.preventDefault();
+  if (!$('teacher').value) return;
+  renderedTeacher = $('teacher').value;
+  renderGrid();
+};
 
 function editLesson(classroom, slot, lesson, lock) {
   const choices = workloads?.filter((work) => work.eligible.includes(classroom)) ?? [];

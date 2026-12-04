@@ -39,8 +39,12 @@
     <section class="panel" aria-labelledby="schedule-title">
       <h2 id="schedule-title">Weekly timetable</h2>
       <div id="workspace">
+        <div class="view-tabs" role="tablist" aria-label="Timetable view">
+          <button id="classes-tab" type="button" role="tab" aria-selected="true" aria-controls="classes-panel">Classes</button>
+          <button id="teachers-tab" type="button" role="tab" aria-selected="false" aria-controls="teachers-panel" tabindex="-1">Teachers</button>
+        </div>
         <div class="schedule-toolbar">
-          <label>Class <select id="class"></select></label>
+          <label id="class-picker">Class <select id="class"></select></label>
           <div class="scenario-nav" id="scenario-nav" role="group" aria-label="Choose scenario" hidden>
             <button id="previous" type="button" aria-label="Previous scenario">−</button>
             <output id="scenario" aria-live="polite"></output>
@@ -52,8 +56,18 @@
           <span id="rating"></span>
           <button id="download" type="button">Download CSV</button>
         </div>
-        <p class="muted">Select a period to lock a teacher and subject.</p>
-        <div id="grid" class="table-scroll"></div>
+        <div id="classes-panel" role="tabpanel" aria-labelledby="classes-tab">
+          <p class="muted">Select a period to lock a teacher and subject.</p>
+          <div id="grid" class="table-scroll"></div>
+        </div>
+        <div id="teachers-panel" role="tabpanel" aria-labelledby="teachers-tab" hidden>
+          <form id="teacher-form" class="view-controls">
+            <label>Teacher <select id="teacher"></select></label>
+            <button id="render-teacher" type="submit">Render</button>
+          </form>
+          <p id="teacher-status" class="muted" role="status"></p>
+          <div id="teacher-grid" class="table-scroll"></div>
+        </div>
       </div>
     </section>
   </main>

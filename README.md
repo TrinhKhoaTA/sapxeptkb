@@ -24,6 +24,12 @@ exceed browser memory. Use the CLI to stream a large exhaustive export when
 there are no manual locks. The browser keeps uploaded CSVs and locks in the
 current tab, so reloading clears the session.
 
+Open **Teachers**, select a teacher, and click **Render** to see their class and
+subject for each period of the selected scenario. Use **−** and **+** to review
+the same teacher in other scenarios. Before generating, the teacher calendar
+shows their locked lessons. Time rows use the morning and afternoon period
+numbers from the class CSV.
+
 ### GitHub Pages
 
 Copy the contents of this directory, including `.nojekyll`, to the root of
@@ -33,6 +39,8 @@ uses relative URLs and needs no build step, server API, or dependencies on
 GitHub Pages. Keep the bundled CSVs as sample data for a public repository.
 
 ## Command-line app
+
+For a larger example, use the [20-class, 12-teacher test kit](test-kit/README.md).
 
 Run this standalone command-line app with Node.js 20+ from the `trash` directory. Edit the two sample CSVs in Excel or another spreadsheet editor and save them as UTF-8 CSV.
 
