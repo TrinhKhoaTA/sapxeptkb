@@ -1,0 +1,11 @@
+class,grade,day,session,periods
+1A,1,Mon,AM,3
+1A,1,Mon,PM,2
+1A,1,Tue,AM,3
+1A,1,Wed,AM,3
+1A,1,Thu,AM,3
+1B,1,Mon,AM,3
+1B,1,Tue,AM,3
+1B,1,Wed,AM,3
+1B,1,Thu,AM,3
+1B,1,Fri,AM,3

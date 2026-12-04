@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>School Timetable Planner</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./planner.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap"><h1>School Timetable Planner</h1><p>Assign teachers and build a weekly timetable around fixed lessons.</p></div>
+  </header>
+  <main class="wrap planner">
+    <aside class="panel settings" aria-labelledby="inputs-title">
+      <h2 id="inputs-title">Settings</h2>
+      <div class="inputs">
+        <label>Teacher workloads <input id="teachers" type="file" accept=".csv,text/csv"></label>
+        <label>Class sessions <input id="classes" type="file" accept=".csv,text/csv"></label>
+        <div class="controls">
+          <button id="load" type="button">Load CSVs</button>
+          <button id="example" type="button">Load example</button>
+        </div>
+      </div>
+      <p id="data-status" class="muted" role="status">You can fill in lessons now. Load CSVs or the example to generate schedules.</p>
+      <form id="draft-class" class="search-settings">
+        <label>Class name <input id="draft-name" type="text" placeholder="e.g. 1B" required></label>
+        <div class="controls"><button type="submit">Add class</button></div>
+      </form>
+      <div class="search-settings" id="search-settings" hidden>
+        <label>Search <select id="mode"><option value="top">Best five</option><option value="auto">All up to 1,000, otherwise best five</option><option value="all">All valid schedules</option></select></label>
+        <div class="controls">
+          <button id="generate" class="primary" type="button">Generate schedules</button>
+          <button id="stop" type="button" hidden>Stop search</button>
+        </div>
+        <p id="search-status" role="status" class="muted"></p>
+      </div>
+    </aside>
+    <section class="panel" aria-labelledby="schedule-title">
+      <h2 id="schedule-title">Weekly timetable</h2>
+      <div id="workspace">
+        <div class="schedule-toolbar">
+          <label>Class <select id="class"></select></label>
+          <div class="scenario-nav" id="scenario-nav" role="group" aria-label="Choose scenario" hidden>
+            <button id="previous" type="button" aria-label="Previous scenario">−</button>
+            <output id="scenario" aria-live="polite"></output>
+            <button id="next" type="button" aria-label="Next scenario">+</button>
+          </div>
+          <span id="lock-count" class="count"></span>
+        </div>
+        <div class="results" id="results" hidden>
+          <span id="rating"></span>
+          <button id="download" type="button">Download CSV</button>
+        </div>
+        <p class="muted">Select a period to lock a teacher and subject.</p>
+        <div id="grid" class="table-scroll"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="lesson">
+    <form id="lock-form">
+      <h2 id="lesson-title"></h2>
+      <label id="assignment-field">Teacher and subject <select id="assignment"></select></label>
+      <div id="manual-fields" hidden>
+        <label>Teacher <input id="manual-teacher" type="text"></label>
+        <label>Subject <input id="manual-subject" type="text"></label>
+      </div>
+      <p id="lock-error" class="error" role="alert"></p>
+      <div class="dialog-buttons">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="button" id="unlock" hidden>Remove lock</button>
+        <button type="submit" class="primary" id="save">Lock lesson</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

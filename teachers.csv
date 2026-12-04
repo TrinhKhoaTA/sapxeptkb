@@ -1,0 +1,7 @@
+teacher,is_gvbm,subject,lessons_per_class,classes,grades,class_count
+Nguyen An,false,Math,4,1A,,
+Nguyen An,false,Literature,6,1A,,
+Tran Binh,false,Math,4,1B,,
+Tran Binh,false,Literature,6,1B,,
+Le Chi,true,English,2,,1,
+Pham Dung,true,Music,1,1A|1B,,1
